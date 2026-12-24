@@ -107,6 +107,8 @@ function enter(code, pid) {
     try {
       await db.eraseOnDisconnect(path);
       if (session === current) { current.presence = path; await db.write(path, true); }
+      await db.touchRoom(code);
+      await db.removeOldRooms(games.map((g) => g.id));
     } catch (error) { console.warn(error); }
   }));
   current.stop.push(db.listen(`rooms/${code}`, (room) => {
@@ -154,6 +156,8 @@ function showRoom() {
     session.game = game ? game.mount($("stage"), context()) : null;
     session.gameId = game?.id ?? null;
   }
+  // Fehlt kurz nach einem Update, solange der Browser noch die alte index.html im Cache hat.
+  if ($("switch-game")) $("switch-game").hidden = !game;
   if (session.game) { session.game.update(room); return; }
 
   render($("stage"), `<h2>Spiel wählen</h2>${games.map((g) => {
@@ -173,11 +177,22 @@ $("stage").addEventListener("click", async (event) => {
     const { code } = session;
     await gameById(button.dataset.start).start(context());
     await db.write(`rooms/${code}/info/game`, button.dataset.start);
+    db.touchRoom(code).catch((error) => console.warn(error));
   } catch (error) {
     console.error(error);
     button.disabled = false;
     toast("Das Spiel konnte nicht starten. Bitte nochmal versuchen.");
   }
+});
+
+$("switch-game")?.addEventListener("click", () => {
+  $("switch").onclose = () => {
+    if ($("switch").returnValue === "yes" && session) {
+      context().leaveGame().catch(() => toast("Das hat nicht geklappt."));
+    }
+  };
+  $("switch").returnValue = "no";
+  $("switch").showModal();
 });
 
 $("players").onclick = (event) => {

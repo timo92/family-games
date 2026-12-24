@@ -66,3 +66,43 @@ dialog { color: inherit; background: var(--card); border: 1px solid var(--line);
 dialog::backdrop { background: #0008; }
 .offline { position: sticky; top: 0; z-index: 2; text-align: center; padding: .5rem; background: var(--bad); color: var(--on-accent); }
 #toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: .8rem 1.1rem; border-radius: 12px; background: var(--text); color: var(--bg); }
+
+/* Spielwechsel */
+#switch-game { display: block; width: 100%; margin-top: 1.5rem; color: var(--muted); background: none; }
+
+/* Codenames */
+:root { --red: #b3372c; --blue: #1f5fae; --neutral: #cdbf9d; --red-soft: #f7d9d4; --blue-soft: #d5e4f7; --neutral-soft: #efe8d6; }
+.team-red { color: var(--red); }
+.team-blue { color: var(--blue); }
+@media (prefers-color-scheme: dark) {
+  :root { --red-soft: #5a2620; --blue-soft: #1d3a5e; --neutral-soft: #4a4433; }
+  .team-red { color: #f08a7e; }
+  .team-blue { color: #8dbbf2; }
+}
+.teamlist { list-style: none; padding: 0; margin: 1rem 0 0; }
+.teamlist li { display: flex; align-items: center; gap: .35rem; padding: .35rem 0; border-top: 1px solid var(--line); }
+.teamlist span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.teamlist button { padding: .4rem .65rem; min-width: 46px; }
+.on-red { background: var(--red); border-color: var(--red); color: #fff; }
+.on-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+.leads { background: #f2c14e; border-color: #f2c14e; color: #23302b; }
+.teambox { flex: 1; min-width: 0; }
+.teambox small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.cluerow { display: flex; gap: .5rem; }
+.cluerow input { flex: 1; min-width: 0; }
+select { padding: .75rem; font: inherit; font-size: 1.1rem; color: inherit; background: var(--bg); border: 1px solid var(--muted); border-radius: 10px; }
+.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 1rem -.6rem .6rem; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 3.7rem; padding: 2px 1px; font-size: clamp(.62rem, 3vw, 1rem); line-height: 1.15; overflow-wrap: anywhere; border-color: var(--line); }
+.tile:disabled { opacity: 1; }
+.tile small { font-size: .7rem; }
+.tile.selected { outline: 3px solid var(--accent); outline-offset: -2px; }
+.is-red { background: var(--red-soft); }
+.is-blue { background: var(--blue-soft); }
+.is-neutral { background: var(--neutral-soft); }
+.is-black { background: #111; color: #fff; }
+.open.is-red { background: var(--red); color: #fff; }
+.open.is-blue { background: var(--blue); color: #fff; }
+.open.is-neutral { background: var(--neutral); color: #23302b; }
+.status details { margin-top: 1rem; }
+.status summary { padding: .6rem 0; font-weight: 600; cursor: pointer; }
+.status ul { margin: 0; padding-left: 0; list-style: none; }

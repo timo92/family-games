@@ -1,6 +1,6 @@
 # Family Games
 
-Familienspiele im Browser mit Live-Updates. Eine Person erstellt einen Raum, die anderen treten mit Raumcode und Name bei. Das erste Spiel ist Just One.
+Familienspiele im Browser mit Live-Updates. Eine Person erstellt einen Raum, die anderen treten mit Raumcode und Name bei. Zur Auswahl stehen Just One und Codenames.
 
 ## Einrichtung
 
@@ -9,9 +9,13 @@ Familienspiele im Browser mit Live-Updates. Eine Person erstellt einen Raum, die
 
 Die Seite braucht keinen Build-Schritt. `vendor/firebase.js` ist das gebündelte Firebase-SDK (`npm run vendor` baut es neu).
 
+## Alte Räume
+
+Räume werden 7 bis 8 Tage nach der letzten Nutzung gelöscht. Das übernimmt die Seite selbst, sobald jemand irgendeinen Raum öffnet. `activity/<raumcode>` hält die letzte Nutzung fest, und die Regeln erlauben das Löschen erst nach Ablauf der Frist.
+
 ## Weiteres Spiel hinzufügen
 
-Ein Modul unter `js/games/` anlegen, in `js/games/index.js` eintragen und die Regeln um `games/<id>` ergänzen.
+Ein Modul unter `js/games/` anlegen, in `js/games/index.js` eintragen und die Regeln um `games/<id>` ergänzen, samt der Löschregel (`.write` direkt unter `$code`).
 
 ## Testen
 
