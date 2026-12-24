@@ -1,0 +1,78 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".validate": "$code.matches(/^[A-Z]{4}$/)",
+        "info": {
+          "createdAt": {
+            ".write": "auth != null && !data.exists() && newData.exists()",
+            ".validate": "newData.val() === now"
+          },
+          "game": {
+            ".write": "auth != null && root.child('rooms/' + $code + '/players/' + root.child('rooms/' + $code + '/members/' + auth.uid).val()).exists()",
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          }
+        },
+        "players": {
+          ".write": "auth != null && root.child('rooms/' + $code + '/info/createdAt').exists()",
+          "$pid": {
+            ".validate": "$pid.length <= 40 && newData.hasChildren(['name', 'joinedAt'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.isString() && root.child('rooms/' + $code + '/players/' + newData.val()).exists()"
+          }
+        },
+        "presence": {
+          "$pid": {
+            "$conn": {
+              ".write": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).val() === $pid",
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        }
+      }
+    },
+    "games": {
+      "justone": {
+        "$code": {
+          "state": {
+            ".read": "auth != null",
+            ".write": "auth != null && newData.exists() && root.child('rooms/' + $code + '/players/' + root.child('rooms/' + $code + '/members/' + auth.uid).val()).exists()",
+            ".validate": "newData.hasChildren(['phase', 'rid', 'guesser']) && newData.child('phase').isString() && newData.child('rid').isNumber() && newData.child('guesser').isString()"
+          },
+          "secret": {
+            "$rid": {
+              ".read": "auth != null && root.child('rooms/' + $code + '/players/' + root.child('rooms/' + $code + '/members/' + auth.uid).val()).exists() && (root.child('games/justone/' + $code + '/state/guesser').val() !== root.child('rooms/' + $code + '/members/' + auth.uid).val() || root.child('games/justone/' + $code + '/state/phase').val() === 'result' || root.child('games/justone/' + $code + '/state/rid').val() + '' !== $rid)",
+              "word": {
+                ".write": "auth != null && !data.exists() && root.child('rooms/' + $code + '/players/' + root.child('rooms/' + $code + '/members/' + auth.uid).val()).exists() && root.child('games/justone/' + $code + '/state/guesser').val() !== root.child('rooms/' + $code + '/members/' + auth.uid).val() && root.child('games/justone/' + $code + '/state/phase').val() === 'word' && root.child('games/justone/' + $code + '/state/rid').val() + '' === $rid",
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "hints": {
+                "$pid": {
+                  ".write": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).val() === $pid && root.child('games/justone/' + $code + '/state/guesser').val() !== $pid && root.child('games/justone/' + $code + '/state/phase').val() === 'hints' && root.child('games/justone/' + $code + '/state/rid').val() + '' === $rid",
+                  ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+                }
+              },
+              "struck": {
+                "$pid": {
+                  ".write": "auth != null && root.child('rooms/' + $code + '/players/' + root.child('rooms/' + $code + '/members/' + auth.uid).val()).exists() && root.child('games/justone/' + $code + '/state/guesser').val() !== root.child('rooms/' + $code + '/members/' + auth.uid).val() && root.child('games/justone/' + $code + '/state/phase').val() === 'compare' && root.child('games/justone/' + $code + '/state/rid').val() + '' === $rid",
+                  ".validate": "newData.isBoolean()"
+                }
+              },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Games</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="offline" class="offline" hidden>Verbindung wird wiederhergestellt …</div>
+
+<main id="home">
+  <h1>🎲 Family Games</h1>
+  <form id="join" class="card">
+    <label for="name">Dein Name</label>
+    <input id="name" maxlength="20" autocomplete="given-name" enterkeyhint="next">
+    <label for="code">Raumcode</label>
+    <input id="code" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+    <button class="primary">Beitreten</button>
+  </form>
+  <p class="center or">oder</p>
+  <button id="create" type="button">Neuen Raum erstellen</button>
+</main>
+
+<main id="room" hidden>
+  <header>
+    <div><span class="label">Raum</span> <strong id="room-code" class="roomcode"></strong></div>
+    <div class="tools"><button id="invite" type="button">Einladen</button><button id="leave" type="button">Verlassen</button></div>
+  </header>
+  <ul id="players"></ul>
+  <div id="stage"></div>
+</main>
+
+<dialog id="same"><form method="dialog">
+  <p><strong id="same-name"></strong> ist schon im Raum. Bist du das?</p>
+  <div class="row"><button value="no">Nein, anderer Name</button><button class="primary" value="yes">Ja, das bin ich</button></div>
+</form></dialog>
+<dialog id="kick"><form method="dialog">
+  <p><strong id="kick-name"></strong> aus dem Raum entfernen?</p>
+  <div class="row"><button value="no">Abbrechen</button><button class="bad" value="yes">Entfernen</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Bitte aktiviere JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
