@@ -5,5 +5,5 @@ export {
 } from "firebase/auth";
 export {
   getDatabase, connectDatabaseEmulator, ref, get, set, remove, push, onValue,
-  onDisconnect, runTransaction, serverTimestamp,
+  onDisconnect, runTransaction, serverTimestamp, update, query, orderByValue, endAt, limitToFirst,
 } from "firebase/database";

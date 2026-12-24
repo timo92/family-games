@@ -1,9 +1,11 @@
-// Spielt mit fünf getrennten Browsern gegen die Firebase-Emulatoren. Start: npm test
+// Spielt mit mehreren getrennten Browsern gegen die Firebase-Emulatoren. Start: npm test
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as rules from "../js/games/justone-rules.js";
+import * as cn from "../js/games/codenames-rules.js";
+import { WORDS } from "../js/games/codenames-words.js";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = new URL("../", import.meta.url);
@@ -17,6 +19,27 @@ assert.deepEqual(after(s, "wrong"), [3, 2]);
 assert.deepEqual(after(s, "pass"), [4, 2]);
 assert.deepEqual(after({ left: 1, score: 2 }, "wrong"), [0, 1]);
 assert.deepEqual(after({ left: 1, score: 0 }, "wrong"), [0, 0]);
+
+// Codenames
+assert.equal(new Set(WORDS).size, WORDS.length);
+{
+  const cards = cn.deal();
+  const count = (color) => Object.values(cards.key).filter((c) => c === color).length;
+  assert.deepEqual([count(cards.starter), count(cn.other(cards.starter)), count("neutral"), count("black")], [9, 8, 7, 1]);
+  assert.ok(!cn.deal(cards.words).words.some((w) => cards.words.includes(w)));
+  const game = cn.giveClue({ ...cn.begin({}, { starter: "red", words: cards.words }, "k") }, "Wort", "1");
+  const pick = (state, card, color) => cn.reveal({ ...state, pick: card, picker: "p" }, color);
+  assert.equal(pick(game, "c0", "red").phase, "guess");
+  assert.equal(pick(pick(game, "c0", "red"), "c1", "red").turn, "blue"); // Zahl + 1 ist das Maximum
+  assert.equal(pick(game, "c0", "neutral").turn, "blue");
+  assert.equal(pick(game, "c0", "blue").turn, "blue");
+  assert.deepEqual([pick(game, "c0", "black").phase, pick(game, "c0", "black").winner], ["end", "blue"]);
+  let free = cn.giveClue({ ...game, phase: "clue" }, "Wort", "∞");
+  for (let i = 0; i < 9; i += 1) free = pick(free, `c${i}`, "red");
+  assert.deepEqual([free.phase, free.winner], ["end", "red"]);
+  assert.ok(cn.clueProblem(game, cards.words[3].toUpperCase()));
+  assert.ok(cn.clueProblem(game, "zwei Worte"));
+}
 
 // --- Server und Browser ---
 const types = { html: "text/html", js: "text/javascript", css: "text/css" };
@@ -71,7 +94,7 @@ try {
   })));
   await first.locator("#players li").nth(4).waitFor();
   await shot(first, "2-lobby");
-  await click(first, "Spiel starten");
+  await first.locator("[data-start=justone]").click();
 
   const roles = async () => {
     await Promise.all(people.map((p) => p.page.locator(".scorebar").waitFor()));
@@ -207,6 +230,124 @@ try {
   await twin.fill("#name", people[0].name.toUpperCase()); await click(twin, "Beitreten");
   await see(twin, "ist schon im Raum");
   await twin.locator("#same button[value=no]").click();
+
+  // ---------- Codenames, gestartet aus der laufenden Just-One-Partie ----------
+  const host = people[0].page;
+  await click(host, "Anderes Spiel wählen");
+  await host.locator("#switch button[value=yes]").click();
+  await people[1].page.locator("[data-start=codenames]").click();
+  await Promise.all(people.map((p) => see(p.page, "Teams einteilen")));
+  assert.ok(await host.locator("[data-act=begin]").isDisabled());
+  // Alle wählen gleichzeitig ihr Team
+  await Promise.all(people.map((p, i) =>
+    p.page.getByRole("button", { name: `${p.name}: Team ${i % 2 ? "Blau" : "Rot"}` }).click()));
+  await host.locator(".teamlist [aria-pressed=true]").nth(3).waitFor();
+  for (const p of people.slice(0, 2)) await host.getByRole("button", { name: `${p.name} leitet das Team` }).click();
+  await host.locator(".leads").nth(1).waitFor();
+  await shot(host, "8-teams");
+  await host.locator("[data-act=begin]:enabled").click();
+  await Promise.all(people.map((p) => p.page.locator(".tile").nth(24).waitFor()));
+
+  const team = (color) => (color === "red" ? { leader: people[0].page, guesser: people[2].page } : { leader: people[1].page, guesser: people[3].page });
+  const readState = () => host.evaluate(async (c) => (await import("/js/db.js")).read(`games/codenames/${c}/state`), code);
+  const { kid, starter } = await readState();
+  const key = await host.evaluate(async ([c, k]) => (await import("/js/db.js")).read(`games/codenames/${c}/key/${k}`), [code, kid]);
+  const find = (color, n = 0) => cn.CARDS.filter((c) => key[c] === color)[n];
+  const probe = (page, card) => page.evaluate(async ([c, k, one]) => {
+    const db = await import("/js/db.js");
+    return Promise.all([`key/${k}`, `key/${k}/${one}`].map((p) => db.read(`games/codenames/${c}/${p}`).then(() => "erlaubt", () => "verboten")));
+  }, [code, kid, card]);
+  const on = team(starter);
+  const off = team(cn.other(starter));
+  assert.deepEqual(await probe(on.guesser, find("black")), ["verboten", "verboten"]);
+  assert.equal(await on.guesser.locator("[class*=is-]").count(), 0);
+  await on.leader.locator(".is-black").waitFor();
+
+  const clue = async (page, word, number) => {
+    await page.fill("#clue", word); await page.selectOption("#number", number); await click(page, "Hinweis geben");
+  };
+  const pick = async (page, card) => {
+    await page.locator(`[data-card=${card}]:enabled`).click();
+    await page.locator("[data-act=pick]:enabled").click();
+  };
+  await clue(on.leader, "zwei Worte", "2");
+  await see(on.leader, "nur ein einziges Wort");
+  await clue(on.leader, "Testwort", "2");
+  await see(off.guesser, "Testwort · 2");
+  assert.equal(await off.guesser.locator(".tile:enabled").count(), 0);
+  assert.equal(await on.leader.locator(".tile:enabled").count(), 0);
+  await on.guesser.locator(".tile:enabled").first().waitFor();
+  await pick(on.guesser, find(starter));
+  await off.guesser.locator(`.open.is-${starter}`).waitFor();
+  assert.deepEqual(await probe(on.guesser, find(starter)), ["verboten", "erlaubt"]);
+  assert.deepEqual(await probe(on.guesser, find("black")), ["verboten", "verboten"]);
+  await shot(on.guesser, "9-raten"); await shot(on.leader, "10-leitung");
+  await on.guesser.locator("[data-act=endturn]:enabled").click();
+  await clue(off.leader, "Fehler", "1");
+  await pick(off.guesser, find("neutral"));
+  await on.leader.locator("#clue").waitFor();
+
+  // Neuladen mitten in der Partie, später dazukommen, Leitung ersetzen
+  await on.guesser.reload();
+  await on.guesser.locator(".open").nth(1).waitFor();
+  const late = await open(`${base}&raum=${code}`);
+  await late.fill("#name", "Opa"); await click(late, "Beitreten");
+  await click(late, `Bei Team ${starter === "red" ? "Rot" : "Blau"} mitraten`);
+  await late.locator(".teambox", { hasText: "Opa" }).waitFor();
+  const leaderName = people[starter === "red" ? 0 : 1].name;
+  await late.getByRole("button", { name: `${leaderName} entfernen` }).click();
+  await late.locator("#kick button[value=yes]").click();
+  await see(on.leader, "Du bist nicht mehr in diesem Raum");
+  await click(late, "Ich leite jetzt Team");
+  await clue(late, "Ende", "1");
+  await pick(on.guesser, find("black"));
+  await see(off.guesser, "gewinnt!");
+  await see(on.guesser, "Attentäter-Wort");
+  await off.guesser.locator(".is-black.open").waitFor();
+  assert.equal(await off.guesser.locator("[class*=is-]").count(), 25);
+  await shot(off.guesser, "11-ende");
+  await click(late, "Neue Partie");
+  await see(late, "Teams einteilen");
+  await click(late, "Zufällig einteilen");
+  await late.locator(".leads").nth(1).waitFor();
+  await late.locator("[data-act=begin]:enabled").click();
+  await late.locator(".tile").nth(24).waitFor();
+  // Spielwechsel unterbricht nur
+  const running = (await readState()).kid;
+  await click(late, "Anderes Spiel wählen");
+  await late.locator("#switch button[value=yes]").click();
+  await late.locator("[data-start=codenames]").click();
+  await late.locator(".tile").nth(24).waitFor();
+  assert.equal((await readState()).kid, running);
+
+  // ---------- Alte Räume ----------
+  const admin = async (path, body) => {
+    const res = await fetch(`http://127.0.0.1:9000/${path}.json?ns=demo-family-games-default-rtdb`, {
+      headers: { Authorization: "Bearer owner" }, ...(body === undefined ? {} : { method: "PUT", body: JSON.stringify(body) }),
+    });
+    return res.json();
+  };
+  const day = 24 * 60 * 60 * 1000;
+  for (const [c, days] of [["OLDA", 8.01], ["NEWA", 6.9]]) {
+    await admin(`rooms/${c}`, { info: { createdAt: 1 }, players: { p: { name: "X", joinedAt: 1 } } });
+    await admin(`games/justone/${c}/state`, { phase: "word", rid: 1, guesser: "p" });
+    await admin(`games/codenames/${c}/state`, { phase: "setup" });
+    await admin(`activity/${c}`, Date.now() - days * day);
+  }
+  // Von einer Seite außerhalb des Raums, weil die App lokale Löschversuche sofort anzeigt.
+  assert.deepEqual(await on.leader.evaluate(async (c) => {
+    const db = await import("/js/db.js");
+    return Promise.all([db.read("activity"), db.erase("rooms/NEWA"), db.erase("games/justone/NEWA"), db.erase("activity/NEWA"),
+      db.write("activity/OLDA", db.now()), db.erase(`rooms/${c}`)].map((p) => p.then(() => "erlaubt", () => "verboten")));
+  }, code), Array(6).fill("verboten"));
+  await late.reload();
+  await late.locator(".tile").nth(24).waitFor();
+  for (let i = 0; i < 50 && await admin("activity/OLDA"); i += 1) await late.waitForTimeout(100);
+  for (const path of ["rooms", "activity", "games/justone", "games/codenames"]) {
+    assert.equal(await admin(`${path}/OLDA`), null, path);
+    assert.ok(await admin(`${path}/NEWA`), path);
+    assert.ok(await admin(`${path}/${code}`), path);
+  }
 
   const unexpected = problems.filter((p) => !/permission_denied|permission denied/i.test(p));
   assert.deepEqual(unexpected, []);

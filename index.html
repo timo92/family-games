@@ -31,6 +31,7 @@
   </header>
   <ul id="players"></ul>
   <div id="stage"></div>
+  <button id="switch-game" type="button" hidden>Anderes Spiel wählen</button>
 </main>
 
 <dialog id="same"><form method="dialog">
@@ -40,6 +41,10 @@
 <dialog id="kick"><form method="dialog">
   <p><strong id="kick-name"></strong> aus dem Raum entfernen?</p>
   <div class="row"><button value="no">Abbrechen</button><button class="bad" value="yes">Entfernen</button></div>
+</form></dialog>
+<dialog id="switch"><form method="dialog">
+  <p>Für alle zur Spielauswahl wechseln? Eine laufende Partie könnt ihr später fortsetzen.</p>
+  <div class="row"><button value="no">Abbrechen</button><button class="primary" value="yes">Wechseln</button></div>
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Bitte aktiviere JavaScript.</noscript>
