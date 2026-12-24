@@ -13,6 +13,8 @@ const TEAM = { red: "Rot", blue: "Blau" };
 const MARK = { red: "🔴", blue: "🔵", neutral: "⚪", black: "💀" };
 const KIND = { red: "Rot", blue: "Blau", neutral: "neutral", black: "das Attentäter-Wort" };
 
+const LEVEL = { easy: "Leicht", hard: "Schwer" };
+
 const statePath = (ctx) => `games/${id}/${ctx.code}/state`;
 
 export async function start(ctx) {
@@ -37,6 +39,7 @@ export function mount(el, ctx) {
   const myTeam = () => state.teams?.[ctx.pid];
   const isLeader = () => rules.TEAMS.some((team) => state.leaders?.[team] === ctx.pid);
   const canGuess = () => state.phase === "guess" && myTeam() === state.turn && !isLeader();
+  const currentLevel = () => state.level ?? "easy";
   const keyPath = (kid, card = "") => `games/${id}/${ctx.code}/key/${kid}${card && `/${card}`}`;
 
   /** Ändert den Zustand nur, wenn noch dieselbe Partie, Phase und derselbe Zug läuft. */
@@ -106,6 +109,10 @@ export function mount(el, ctx) {
             aria-pressed="${leads}" aria-label="${esc(p.name)} leitet das Team">${leads ? "★" : "☆"}</button></li>`;
       }).join("")}</ul>
       <button data-act="random">Zufällig einteilen</button>
+      <h3 class="levelhead">Wörter</h3>
+      <div class="row levels">${Object.entries(LEVEL).map(([level, label]) => `<button class="${currentLevel() === level ? "leads" : ""}"
+        data-act="level" data-level="${level}" aria-pressed="${currentLevel() === level}">${label}</button>`).join("")}</div>
+      <p class="hint">${currentLevel() === "hard" ? "Viele Wörter mit mehreren Bedeutungen, Orte und abstrakte Begriffe." : "Alltägliche Dinge, Tiere und Essen."}</p>
       <button class="primary" data-act="begin" ${problem ? "disabled" : ""}>Los geht's</button>
       ${problem ? `<p class="hint center">${problem}</p>` : ""}</section>`;
   }
@@ -225,8 +232,9 @@ export function mount(el, ctx) {
       return rules.setLeader(s, dataset.pid);
     }),
     random: () => step(["setup"], (s) => rules.randomTeams(s, room.players)),
+    level: ({ dataset }) => step(["setup"], (s) => ({ ...s, level: dataset.level })),
     async begin() {
-      const cards = rules.deal(state.words);
+      const cards = rules.deal(state.words, state.level);
       const kid = db.newKey();
       await db.write(keyPath(kid), cards.key);
       await step(["setup"], (s) => (rules.missing(s, room.players) ? undefined : rules.begin(s, cards, kid)));

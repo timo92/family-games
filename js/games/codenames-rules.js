@@ -2,6 +2,7 @@
 import { orderedPlayers } from "../players.js";
 import { normalize } from "./justone-rules.js";
 import { WORDS } from "./codenames-words.js";
+import { HARD_WORDS } from "./codenames-words-hard.js";
 
 export const TEAMS = ["red", "blue"];
 export const CARDS = Array.from({ length: 25 }, (_, i) => `c${i}`);
@@ -21,11 +22,12 @@ function shuffle(list) {
 
 // ---------- Teams ----------
 
-/** Neue Partie vorbereiten. Teams vom letzten Mal bleiben stehen. */
+/** Neue Partie vorbereiten. Teams und Schwierigkeit vom letzten Mal bleiben stehen. */
 export const newSetup = (previous) => ({
   phase: "setup",
   teams: previous?.teams ?? null,
   leaders: previous?.leaders ?? null,
+  level: previous?.level ?? null, // "hard" oder leer für leicht
   words: previous?.words ?? null, // damit die nächste Partie andere Wörter bekommt
 });
 
@@ -68,7 +70,7 @@ export function missing(state, players) {
 
 // ---------- Partie ----------
 
-export function deal(previousWords) {
+export function deal(previousWords, level) {
   const old = new Set(previousWords ?? []);
   const starter = shuffle(TEAMS)[0];
   const colors = shuffle([
@@ -76,13 +78,14 @@ export function deal(previousWords) {
   ]);
   return {
     starter,
-    words: shuffle(WORDS.filter((word) => !old.has(word))).slice(0, CARDS.length),
+    words: shuffle((level === "hard" ? HARD_WORDS : WORDS).filter((word) => !old.has(word))).slice(0, CARDS.length),
     key: Object.fromEntries(CARDS.map((card, i) => [card, colors[i]])),
   };
 }
 
 export const begin = (state, { starter, words }, kid) => ({
-  phase: "clue", kid, starter, turn: starter, words, teams: state.teams, leaders: state.leaders,
+  phase: "clue", kid, starter, turn: starter, words,
+  teams: state.teams, leaders: state.leaders, level: state.level ?? null,
 });
 
 export const cardsLeft = (state, team) => (team === state.starter ? 9 : 8)

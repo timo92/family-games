@@ -106,3 +106,5 @@ select { padding: .75rem; font: inherit; font-size: 1.1rem; color: inherit; back
 .status details { margin-top: 1rem; }
 .status summary { padding: .6rem 0; font-weight: 600; cursor: pointer; }
 .status ul { margin: 0; padding-left: 0; list-style: none; }
+.levelhead { margin-top: 1.4rem; }
+.levels { margin-top: .5rem; }
