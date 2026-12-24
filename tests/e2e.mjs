@@ -311,7 +311,10 @@ try {
   await click(late, "Neue Partie");
   await see(late, "Teams einteilen");
   await click(late, "Zufällig einteilen");
-  await click(late, "Schwer");
+  // Schnell hintereinander getippt darf nichts verloren gehen.
+  await late.evaluate(() => {
+    for (const s of ["[data-level=hard]", "[data-level=easy]", "[data-act=random]", "[data-level=hard]"]) document.querySelector(s).click();
+  });
   await off.guesser.locator("[data-level=hard][aria-pressed=true]").waitFor();
   await shot(off.guesser, "12-schwer");
   await late.locator(".leads").nth(1).waitFor();
