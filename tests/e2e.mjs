@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import * as rules from "../js/games/justone-rules.js";
 import * as cn from "../js/games/codenames-rules.js";
 import { WORDS } from "../js/games/codenames-words.js";
+import { HARD_WORDS } from "../js/games/codenames-words-hard.js";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = new URL("../", import.meta.url);
@@ -21,7 +22,8 @@ assert.deepEqual(after({ left: 1, score: 2 }, "wrong"), [0, 1]);
 assert.deepEqual(after({ left: 1, score: 0 }, "wrong"), [0, 0]);
 
 // Codenames
-assert.equal(new Set(WORDS).size, WORDS.length);
+for (const list of [WORDS, HARD_WORDS]) assert.equal(new Set(list).size, list.length);
+assert.ok(cn.deal(null, "hard").words.every((w) => HARD_WORDS.includes(w)));
 {
   const cards = cn.deal();
   const count = (color) => Object.values(cards.key).filter((c) => c === color).length;
@@ -309,10 +311,14 @@ try {
   await click(late, "Neue Partie");
   await see(late, "Teams einteilen");
   await click(late, "Zufällig einteilen");
+  await click(late, "Schwer");
+  await off.guesser.locator("[data-level=hard][aria-pressed=true]").waitFor();
+  await shot(off.guesser, "12-schwer");
   await late.locator(".leads").nth(1).waitFor();
   await late.locator("[data-act=begin]:enabled").click();
   await late.locator(".tile").nth(24).waitFor();
   // Spielwechsel unterbricht nur
+  assert.ok((await readState()).words.every((w) => HARD_WORDS.includes(w)));
   const running = (await readState()).kid;
   await click(late, "Anderes Spiel wählen");
   await late.locator("#switch button[value=yes]").click();
