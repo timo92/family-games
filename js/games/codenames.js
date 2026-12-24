@@ -252,22 +252,25 @@ export function mount(el, ctx) {
     leave: () => ctx.leaveGame(),
   };
 
-  async function run(task) {
-    if (busy) return;
-    busy = true;
+  // Beim Einteilen tippt man schnell hintereinander. Kein Tippen soll verloren gehen, nur weil das vorige noch unterwegs ist.
+  const QUICK = ["team", "leader", "level", "random"];
+
+  async function run(task, quick = false) {
+    if (!quick && busy) return;
+    if (!quick) busy = true;
     try {
       await task();
     } catch (error) {
       console.error(error);
       toast("Das hat nicht geklappt. Bitte nochmal versuchen.");
     } finally {
-      busy = false;
+      if (!quick) busy = false;
     }
   }
 
   el.onclick = (event) => {
     const button = event.target.closest("[data-act]");
-    if (button) run(() => actions[button.dataset.act](button));
+    if (button) run(() => actions[button.dataset.act](button), QUICK.includes(button.dataset.act));
   };
   el.onsubmit = (event) => {
     event.preventDefault();
