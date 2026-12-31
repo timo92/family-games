@@ -9,6 +9,11 @@ Familienspiele im Browser mit Live-Updates. Eine Person erstellt einen Raum, die
 
 Die Seite braucht keinen Build-Schritt. `vendor/firebase.js` ist das gebündelte Firebase-SDK (`npm run vendor` baut es neu).
 
+## Pausieren und wieder einschalten
+
+- **Abschalten:** Settings → Pages → „Unpublish site“, in Firebase unter Authentication die Anmeldemethode „Anonym“ deaktivieren.
+- **Einschalten:** „Anonym“ wieder aktivieren und einen beliebigen Commit auf `main` bringen. Einen eigenen Schalter hat GitHub dafür nicht, erst der neue Commit veröffentlicht die Seite wieder.
+
 ## Alte Räume
 
 Räume werden 7 bis 8 Tage nach der letzten Nutzung gelöscht. Das übernimmt die Seite selbst, sobald jemand irgendeinen Raum öffnet. `activity/<raumcode>` hält die letzte Nutzung fest, und die Regeln erlauben das Löschen erst nach Ablauf der Frist.
